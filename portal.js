@@ -234,14 +234,24 @@ export function createPortal(canvas, params, options) {
     function put(a, th, ua, vis, sh, first) {
       if (n >= MAXN) return;
       var o = n * 4, o1 = (MAXN + n) * 4, o2 = (2 * MAXN + n) * 4;
-      data[o] = th; data[o + 1] = a.sg * P.width; data[o + 2] = ua; data[o + 3] = Math.min(HA_CAP, a.ha * P.fade);
+      // below Length 1 the head and tail fades shrink with the ray, so very short rays end up as soft dots
+      var kl = Math.min(1, Math.max(0.005, P.length));
+      data[o] = th; data[o + 1] = a.sg * P.width; data[o + 2] = ua; data[o + 3] = Math.max(0.002, Math.min(HA_CAP, a.ha * P.fade) * kl);
       var ub;
       if (a.open) {
         ub = ua + 8 * P.length;
         // on the fitted first trip the tail starts at its reference length and runs off the frame as the lobe moves
         if (first) ub = Math.min(ub, a.ub0 + 3 * (ua - a.ua));
       } else ub = ua + a.lu * P.length;
-      data[o1] = Math.max(ub, ua + 0.05); data[o1 + 1] = a.hb; data[o1 + 2] = sh; data[o1 + 3] = 0;
+      data[o1] = Math.max(ub, ua + 0.05 * kl); data[o1 + 1] = Math.max(0.002, a.hb * kl);
+      if (P.length < 1) {
+        // short rays also get narrower (about as wide as they are long), so the shortest ones are round dots, not arcs
+        var Lc = data[o1] - ua, sg = data[o + 1];
+        var sl = Math.min(1, Math.max(0, (P.length - 0.25) / 0.75)); sl = 1 - sl * sl * (3 - 2 * sl);
+        data[o + 1] = sg + (Math.min(sg, 0.22 * Lc) - sg) * sl;                 // width ~ length
+        data[o + 3] = data[o + 3] + (0.45 * Lc - data[o + 3]) * sl;             // soft round ends
+        data[o1 + 1] = data[o1 + 1] + (0.45 * Lc - data[o1 + 1]) * sl;
+      } data[o1 + 2] = sh; data[o1 + 3] = 0;
       var cr = 0, cg = 0, cb = 0;
       var ca = 0;
       for (var j = 0; j < 5; j++) { var w = a.w[j]; if (w) { cr += w * pal[j][0]; cg += w * pal[j][1]; cb += w * pal[j][2]; ca += w; } }
@@ -249,7 +259,7 @@ export function createPortal(canvas, params, options) {
       n++;
     }
     // ambient glow wedges: fixed in place (they still turn with Spin in the shader)
-    for (var i = 0; i < AMB.length; i++) put(AMB[i], AMB[i].th + rot0, AMB[i].ua, Math.max(0, P.haze), i, true);
+    for (var i = 0; i < AMB.length; i++) put(AMB[i], AMB[i].th + rot0, AMB[i].ua, Math.max(0, P.haze) * Math.min(1, P.length / 0.4), i, true);
     var total = Math.round(NL * Math.max(1, dens));
     for (var s = 0; s < total; s++) {
       if (s < NL && dens < 1 && hash(s, 31, seed) > dens) continue;
