@@ -18,7 +18,7 @@ export function createPortal(canvas, params, options) {
     speed: 1, rotation: 0.01, twist: 0, pulse: 0, shimmer: 0,
     density: 1, width: 1, length: 1, softness: 1, fade: 1, core: 0, variety: 0.05,
     centerX: REF.centerX, centerY: REF.centerY, seed: 1, grain: 0.2, vignette: 0, loop: 0,
-    contrast: 1, blackPoint: 0, highlights: 1, glowAmount: 1, bloom: 0, bloomSize: 1, haze: 1, light: 0
+    contrast: 1, blackPoint: 0, highlights: 1, glowAmount: 1, bloom: 0, bloomSize: 1, haze: 1, light: 0, vignetteSize: 0.5, vignetteSoft: 0.5
   };
   options = options || {};
   var P = Object.assign({}, DEFAULTS, params || {});
@@ -34,7 +34,7 @@ export function createPortal(canvas, params, options) {
     'uniform vec2 uRes, uCenter;',
     'uniform float uRot, uZoom, uTwist, uFrame, uKap, uB0, uHole, uShimmer;',
     'uniform float uExposure, uSat, uGrain, uVignette, uGlowS;',
-    'uniform float uContrast, uBlack, uHot, uBloom, uBloomW, uLight, uGlowA;',
+    'uniform float uContrast, uBlack, uHot, uBloom, uBloomW, uLight, uGlowA, uVigIn, uVigSoft;',
     'uniform vec3 uBg, uGlow;',
     'uniform int uCount;',
     'uniform sampler2D uData;',
@@ -101,9 +101,16 @@ export function createPortal(canvas, params, options) {
     '  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));',
     '  col = clamp(mix(vec3(lum), col, uSat), 0.0, 1.0);',
     '  vec2 qv = (frag / uRes - 0.5) * 2.0;',
-    '  col *= 1.0 - uVignette * smoothstep(0.4, 1.6, length(qv));',
     '  vec3 srgb = mix(col * 12.92, 1.055 * pow(col, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));',
     '  srgb = (srgb - 0.4) * uContrast + 0.4;',
+    // vignette: black overlay-blended toward the edges (neutral grey in the middle), at the given opacity
+    '  if (uVignette > 0.0) {',
+    '    float vm = smoothstep(uVigIn, uVigIn + uVigSoft, length(qv));',
+    '    float vb = 0.5 - 0.5 * vm;',
+    '    vec3 sc = clamp(srgb, 0.0, 1.0);',
+    '    vec3 ov = mix(2.0 * sc * vb, 1.0 - 2.0 * (1.0 - sc) * (1.0 - vb), step(0.5, sc));',
+    '    srgb = mix(srgb, ov, uVignette);',
+    '  }',
     '  srgb = (srgb - uBlack) / (1.0 - uBlack);',
     '  uvec4 n = pcg4d(uvec4(uvec2(frag), uint(uFrame), 77u));',
     '  vec3 nz = vec3(n.xyz) * (1.0 / 4294967295.0) - 0.5;',
@@ -134,7 +141,7 @@ export function createPortal(canvas, params, options) {
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
   var U = {};
   ['uRes', 'uCenter', 'uRot', 'uZoom', 'uTwist', 'uFrame', 'uKap', 'uB0', 'uHole', 'uShimmer', 'uExposure', 'uSat',
-    'uGrain', 'uVignette', 'uGlowS', 'uContrast', 'uBlack', 'uHot', 'uBloom', 'uBloomW', 'uLight', 'uGlowA', 'uBg', 'uGlow', 'uCount', 'uData'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    'uGrain', 'uVignette', 'uGlowS', 'uContrast', 'uBlack', 'uHot', 'uBloom', 'uBloomW', 'uLight', 'uGlowA', 'uVigIn', 'uVigSoft', 'uBg', 'uGlow', 'uCount', 'uData'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
   var tex = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -316,6 +323,8 @@ export function createPortal(canvas, params, options) {
     gl.uniform1f(U.uHot, P.highlights);
     gl.uniform1f(U.uBloom, P.bloom * 0.5);
     gl.uniform1f(U.uLight, P.light ? 1 : 0);
+    gl.uniform1f(U.uVigIn, 1.4 - 1.3 * P.vignetteSize);
+    gl.uniform1f(U.uVigSoft, 0.1 + 1.6 * P.vignetteSoft);
     gl.uniform1f(U.uBloomW, 0.035 * Math.max(0.05, P.bloomSize));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

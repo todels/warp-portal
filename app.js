@@ -1,4 +1,4 @@
-import { createPortal } from './portal.js?v=9';
+import { createPortal } from './portal.js?v=10';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -321,7 +321,9 @@ function markPreset(p) {
 {
   const s = section('Finish');
   slider(s, 'grain', 'Grain', 0, 2, 0.01);
-  slider(s, 'vignette', 'Vignette', 0, 1, 0.01);
+  slider(s, 'vignette', 'Vignette', 0, 1, 0.01, { show: (v) => Math.round(v * 100) + '%' });
+  slider(s, 'vignetteSize', 'Vignette size', 0, 1, 0.01);
+  slider(s, 'vignetteSoft', 'Vignette soft', 0, 1, 0.01);
 }
 
 // Export
