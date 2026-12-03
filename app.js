@@ -1,4 +1,4 @@
-import { createPortal } from './portal.js?v=10';
+import { createPortal } from './portal.js?v=11';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +23,13 @@ const PRESETS = [
   { name: 'Sunset', p: { colors: ['#a64dff', '#6a3dff', '#ff5e7e', '#ffc2a1', '#ff9a5a'], background: '#1a0a33', glow: '#7a2a6a' } },
   { name: 'Acid', p: { colors: ['#00ffd5', '#7a5cff', '#ff00e5', '#f4ff8a', '#c6ff00'], background: '#06060f', glow: '#2a1450' } },
   { name: 'Daylight', p: { light: 1, colors: ['#3d7bff', '#6a7dff', '#ff4fae', '#ffb98a', '#ff7a1a'], background: '#ffffff', glow: '#ffffff' } },
+  // all-purple sets: three dark, three light
+  { name: 'Amethyst', p: { colors: ['#7b4dff', '#4b1fb8', '#b05cff', '#e0c8ff', '#c98cff'], background: '#0a0320', glow: '#5a2a9a' } },
+  { name: 'Grape', p: { colors: ['#9a3dff', '#5a12c9', '#d24dff', '#f0b8ff', '#e87bff'], background: '#12021f', glow: '#6a1a8a' } },
+  { name: 'Violet', p: { colors: ['#5a5cff', '#3a1fa8', '#8f6bff', '#cfc6ff', '#a98bff'], background: '#05041c', glow: '#3a2a8a' } },
+  { name: 'Lilac', p: { light: 1, colors: ['#7a5cff', '#5a3dff', '#a86bff', '#d9c8ff', '#b98cff'], background: '#ffffff', glow: '#ffffff' } },
+  { name: 'Lavender', p: { light: 1, colors: ['#9a6bff', '#6f4dff', '#c27dff', '#e6d6ff', '#d4a6ff'], background: '#f7f2ff', glow: '#ffffff' } },
+  { name: 'Orchid', p: { light: 1, colors: ['#8f3dff', '#5a1fd1', '#d64dff', '#f2c8ff', '#f08cf0'], background: '#fdf8ff', glow: '#ffffff' } },
   { name: 'Mono', p: { colors: ['#bfc6ff', '#7f88ff', '#ffffff', '#e6e9ff', '#9aa3c8'], background: '#03040a', glow: '#1a1d3a', saturation: 1 } },
 ];
 const COLOR_KEYS = ['colors', 'background', 'glow', 'hue', 'saturation', 'light'];
