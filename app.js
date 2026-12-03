@@ -1,4 +1,4 @@
-import { createPortal } from './portal.js?v=11';
+import { createPortal } from './portal.js?v=12';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -14,15 +14,11 @@ let out = { ...OUT_DEF };
 
 // ---------- presets ----------
 const PRESETS = [
-  { name: 'Wonder', p: {} },
-  { name: 'Hyper', p: { speed: 2.4, length: 1.5, density: 1.6, shimmer: 0.35, rotation: 0.04 } },
-  // colour roles: cool, deep, hot, light, warm (same order as the Wonder palette)
-  { name: 'Nebula', p: { colors: ['#00b4ff', '#3d6bff', '#8a4dff', '#c3a6ff', '#5ef0ff'], background: '#020a2a', glow: '#1d3b96' } },
+  // your saved looks (full settings)
+  { name: 'Mist', p: {"colors":["#ffffff","#f7d8ff","#e99aff","#df76ff","#ee9eff"],"background":"#e070ff","glow":"#ffffff","hue":1,"saturation":0.97,"exposure":0.2,"glowSize":0.86,"speed":2.8,"rotation":0.01,"twist":0,"pulse":0,"shimmer":0.32,"density":1.97,"width":0.63,"length":0.92,"softness":4.59,"fade":1.11,"core":0,"variety":0.53,"centerX":0,"centerY":0,"seed":591,"grain":1.3,"vignette":0.99,"contrast":1.17,"blackPoint":0.04,"highlights":1,"glowAmount":0.76,"bloom":1.27,"bloomSize":0.2,"haze":1.74,"light":1,"vignetteSize":0.62,"vignetteSoft":0.34} },
   { name: 'Aurora', p: { colors: ['#00c2ff', '#5b4bff', '#00ffa3', '#b8fff0', '#7dffcf'], background: '#020f1f', glow: '#0a4a5a' } },
   { name: 'Ember', p: { colors: ['#ff3d00', '#b0122e', '#ff7a1a', '#ffd9a8', '#ffb36b'], background: '#170309', glow: '#7a1a24' } },
   { name: 'Sunset', p: { colors: ['#a64dff', '#6a3dff', '#ff5e7e', '#ffc2a1', '#ff9a5a'], background: '#1a0a33', glow: '#7a2a6a' } },
-  { name: 'Acid', p: { colors: ['#00ffd5', '#7a5cff', '#ff00e5', '#f4ff8a', '#c6ff00'], background: '#06060f', glow: '#2a1450' } },
-  { name: 'Daylight', p: { light: 1, colors: ['#3d7bff', '#6a7dff', '#ff4fae', '#ffb98a', '#ff7a1a'], background: '#ffffff', glow: '#ffffff' } },
   // all-purple sets: three dark, three light
   { name: 'Amethyst', p: { colors: ['#7b4dff', '#4b1fb8', '#b05cff', '#e0c8ff', '#c98cff'], background: '#0a0320', glow: '#5a2a9a' } },
   { name: 'Grape', p: { colors: ['#9a3dff', '#5a12c9', '#d24dff', '#f0b8ff', '#e87bff'], background: '#12021f', glow: '#6a1a8a' } },
@@ -238,7 +234,6 @@ const ICON_RESET = '<svg class="i" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1
       const patch = {};
       COLOR_KEYS.forEach((k) => { patch[k] = JSON.parse(JSON.stringify(DEF[k])); });
       Object.assign(patch, JSON.parse(JSON.stringify(pr.p)));
-      if (pr.name === 'Wonder') Object.assign(patch, JSON.parse(JSON.stringify(DEF)), { seed: portal.params.seed, centerX: portal.params.centerX, centerY: portal.params.centerY });
       portal.set(patch); applyLoop(); changed();
     });
     b._p = pr; grid.append(b);
@@ -439,6 +434,28 @@ function toggleFS() {
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) layout(); });
 $('codeBtn').addEventListener('click', copyCode);
+$('jsonBtn').addEventListener('click', () => {
+  const p = portal.params; delete p.loop;
+  const text = JSON.stringify(p);
+  const done = () => toast('Copied settings JSON');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+});
+// paste settings JSON (or a whole Copy code snippet) anywhere outside a text field to load it
+document.addEventListener('paste', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' && t.type !== 'range' || t.tagName === 'TEXTAREA')) return;
+  let text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+  const m = text.match(/previousElementSibling,\s*(\{[\s\S]*\})\s*\);/);
+  if (m) text = m[1];
+  let obj = null;
+  try { obj = JSON.parse(text.trim()); } catch (err) { return; }
+  if (!obj || typeof obj !== 'object') return;
+  const clean = sanitize(obj); delete clean.loop;
+  if (!Object.keys(clean).length) return;
+  e.preventDefault();
+  portal.set(clean); changed(); toast('Loaded pasted settings');
+});
 $('pngBtn').addEventListener('click', () => exportPNG(true));
 $('mp4Btn').addEventListener('click', exportMP4);
 
