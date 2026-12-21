@@ -1,4 +1,4 @@
-import { createPortal } from './portal.js?v=12';
+import { createPortal } from './portal.js?v=13';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -221,6 +221,8 @@ const ICON_RESET = '<svg class="i" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1
   const s = section('Look', iconBtn(ICON_RESET, 'Reset everything to the default look', () => {
     portal.set(JSON.parse(JSON.stringify(DEF))); applyLoop(); portal.seek(0); changed(); toast('Reset to default');
   }));
+  seg(s, [[0, 'Portal'], [1, 'Horizontal']], () => portal.params.horizontal ? 1 : 0, (v) => { portal.set({ horizontal: v }); changed(); });
+  { const sp0 = el('div'); sp0.style.height = '10px'; s.append(sp0); }
   const grid = el('div'); grid.id = 'presets'; s.append(grid);
   PRESETS.forEach((pr) => {
     const p = { ...DEF, ...pr.p };
@@ -454,6 +456,8 @@ document.addEventListener('paste', (e) => {
   const clean = sanitize(obj); delete clean.loop;
   if (!Object.keys(clean).length) return;
   e.preventDefault();
+  // a full look saved before Horizontal existed is a portal look
+  if ('rotation' in clean && !('horizontal' in clean)) clean.horizontal = 0;
   portal.set(clean); changed(); toast('Loaded pasted settings');
 });
 $('pngBtn').addEventListener('click', () => exportPNG(true));

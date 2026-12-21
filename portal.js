@@ -18,7 +18,7 @@ export function createPortal(canvas, params, options) {
     speed: 1, rotation: 0.01, twist: 0, pulse: 0, shimmer: 0,
     density: 1, width: 1, length: 1, softness: 1, fade: 1, core: 0, variety: 0.05,
     centerX: REF.centerX, centerY: REF.centerY, seed: 1, grain: 0.2, vignette: 0, loop: 0,
-    contrast: 1, blackPoint: 0, highlights: 1, glowAmount: 1, bloom: 0, bloomSize: 1, haze: 1, light: 0, vignetteSize: 0.5, vignetteSoft: 0.5
+    contrast: 1, blackPoint: 0, highlights: 1, glowAmount: 1, bloom: 0, bloomSize: 1, haze: 1, light: 0, vignetteSize: 0.5, vignetteSoft: 0.5, horizontal: 0
   };
   options = options || {};
   var P = Object.assign({}, DEFAULTS, params || {});
@@ -34,7 +34,7 @@ export function createPortal(canvas, params, options) {
     'uniform vec2 uRes, uCenter;',
     'uniform float uRot, uZoom, uTwist, uFrame, uKap, uB0, uHole, uShimmer;',
     'uniform float uExposure, uSat, uGrain, uVignette, uGlowS;',
-    'uniform float uContrast, uBlack, uHot, uBloom, uBloomW, uLight, uGlowA, uVigIn, uVigSoft;',
+    'uniform float uContrast, uBlack, uHot, uBloom, uBloomW, uLight, uGlowA, uVigIn, uVigSoft, uLine, uLineK;',
     'uniform vec3 uBg, uGlow;',
     'uniform int uCount;',
     'uniform sampler2D uData;',
@@ -58,9 +58,19 @@ export function createPortal(canvas, params, options) {
     '  float kr2 = uKap * uKap * r * r;',
     '  float b0 = max(uB0, 0.8 / m) / r;',
     '  float aa2 = b0 * b0;',
+    '  float bw = min(1.2, uBloomW / r);',
+    '  float gd = r;',
+    // horizontal mode: same streaks on a flat sheet, x runs along the ray (sharp head leading to the right), y across it
+    '  if (uLine > 0.0) {',
+    '    u = -p.x / uLine - uZoom;',
+    '    ang = p.y * uLineK - uRot - uTwist * u;',
+    '    float ks = uKap * p.x * uLineK; kr2 = ks * ks;',
+    '    b0 = max(uB0, 0.8 / m) * uLineK; aa2 = b0 * b0;',
+    '    bw = uBloomW * uLineK;',
+    '    gd = p.y * 0.22;',
+    '  }',
     '  vec4 acc = vec4(0.0), accB = vec4(0.0);',
     // bloom: the same streaks again with a much wider angular spread (fixed size on screen, capped near the center)
-    '  float bw = min(1.2, uBloomW / r);',
     '  float bw2 = uBloom > 0.0 ? bw * bw : 0.0;',
     '  for (int i = 0; i < uCount; i++) {',
     '    vec4 a = texelFetch(uData, ivec2(i, 0), 0);',
@@ -79,10 +89,10 @@ export function createPortal(canvas, params, options) {
     '    acc += c * (exp(-0.5 * q) * a.y * inversesqrt(se2) * e);',
     '    if (bw2 > 0.0) accB += c * (exp(-0.5 * qb) * a.y * inversesqrt(sb2) * e);',
     '  }',
-    '  if (uHole > 0.0) { float hm = smoothstep(0.15 * uHole, uHole, r); acc *= hm; accB *= hm; }',
+    '  if (uHole > 0.0) { float hm = smoothstep(0.15 * uHole, uHole, uLine > 0.0 ? abs(p.y) : r); acc *= hm; accB *= hm; }',
     // additive light over a dark base, per-channel film curve: hot overlaps go white, edges stay saturated
     '  vec3 col;',
-    '  float gg = exp(-r * r / (2.0 * uGlowS * uGlowS));',
+    '  float gg = exp(-gd * gd / (2.0 * uGlowS * uGlowS));',
     '  if (uLight > 0.5) {',
     // light mode: rays are paint on the background, each in its own colour; coverage builds up instead of light adding to white
     '    vec4 t = (acc + accB * uBloom) * uExposure + vec4(uGlow, 1.0) * (gg * uGlowA * 0.6);',
@@ -141,7 +151,7 @@ export function createPortal(canvas, params, options) {
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
   var U = {};
   ['uRes', 'uCenter', 'uRot', 'uZoom', 'uTwist', 'uFrame', 'uKap', 'uB0', 'uHole', 'uShimmer', 'uExposure', 'uSat',
-    'uGrain', 'uVignette', 'uGlowS', 'uContrast', 'uBlack', 'uHot', 'uBloom', 'uBloomW', 'uLight', 'uGlowA', 'uVigIn', 'uVigSoft', 'uBg', 'uGlow', 'uCount', 'uData'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    'uGrain', 'uVignette', 'uGlowS', 'uContrast', 'uBlack', 'uHot', 'uBloom', 'uBloomW', 'uLight', 'uGlowA', 'uVigIn', 'uVigSoft', 'uLine', 'uLineK', 'uBg', 'uGlow', 'uCount', 'uData'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
   var tex = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -195,6 +205,8 @@ export function createPortal(canvas, params, options) {
   var QS = Math.pow(R_SPAWN, -BETA);
   function qOf(uu) { return Math.exp(-BETA * uu); }
   function uOf(q) { return q > 1e-9 ? -Math.log(q) / BETA : 60; }
+  var LINE_S = 0.45;        // horizontal mode: frame heights per unit of ray length
+  function lineK() { return TAU / Math.max(1.6, 1.05 * canvas.height / Math.min(canvas.width, canvas.height)); }
   var AMB = [], LOBES = [];
   for (var i = 0; i < NF; i++) {
     var o = i * STRIDE, ua = REF.s[o + 2];
@@ -245,7 +257,7 @@ export function createPortal(canvas, params, options) {
       var kl = Math.min(1, Math.max(0.005, P.length));
       data[o] = th; data[o + 1] = a.sg * P.width; data[o + 2] = ua; data[o + 3] = Math.max(0.002, Math.min(HA_CAP, a.ha * P.fade) * kl);
       var ub;
-      if (a.open) {
+      if (a.open && !P.horizontal) {
         ub = ua + 8 * P.length;
         // on the fitted first trip the tail starts at its reference length and runs off the frame as the lobe moves
         if (first) ub = Math.min(ub, a.ub0 + 3 * (ua - a.ua));
@@ -255,7 +267,7 @@ export function createPortal(canvas, params, options) {
         // short rays also get narrower (about as wide as they are long), so the shortest ones are round dots, not arcs
         var Lc = data[o1] - ua, sg = data[o + 1];
         var sl = Math.min(1, Math.max(0, (P.length - 0.25) / 0.75)); sl = 1 - sl * sl * (3 - 2 * sl);
-        data[o + 1] = sg + (Math.min(sg, 0.22 * Lc) - sg) * sl;                 // width ~ length
+        data[o + 1] = sg + (Math.min(sg, (P.horizontal ? 0.3 * LINE_S * lineK() : 0.22) * Lc) - sg) * sl;                 // width ~ length
         data[o + 3] = data[o + 3] + (0.45 * Lc - data[o + 3]) * sl;             // soft round ends
         data[o1 + 1] = data[o1 + 1] + (0.45 * Lc - data[o1 + 1]) * sl;
       } data[o1 + 2] = sh; data[o1 + 3] = 0;
@@ -265,6 +277,7 @@ export function createPortal(canvas, params, options) {
       data[o2] = cr * vis; data[o2 + 1] = cg * vis; data[o2 + 2] = cb * vis; data[o2 + 3] = ca * vis;
       n++;
     }
+    if (P.horizontal) { fillLine(f, seed, dens, lp, put); return upload(n); }
     // ambient glow wedges: fixed in place (they still turn with Spin in the shader)
     for (var i = 0; i < AMB.length; i++) put(AMB[i], AMB[i].th + rot0, AMB[i].ua, Math.max(0, P.haze) * Math.min(1, P.length / 0.4), i, true);
     var total = Math.round(NL * Math.max(1, dens));
@@ -287,8 +300,37 @@ export function createPortal(canvas, params, options) {
       var first = gi === 0 && fit0;
       for (var j = 0; j < L.atoms.length; j++) { var a = L.atoms[j]; put(a, a.th + dth, uref + a.off, vis, sh, first); }
     }
+    return upload(n);
+  }
+  function upload(n) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAXN, 3, gl.RGBA, gl.FLOAT, data);
     return n;
+  }
+
+  // horizontal mode: every lobe crosses the frame at its own steady speed and wraps while it is off screen
+  function fillLine(f, seed, dens, lp, put) {
+    var U = (canvas.width / Math.min(canvas.width, canvas.height)) * (0.5 + Math.abs(P.centerX)) / LINE_S + 0.05;
+    function cross(atoms, s, life, vis, spread) {
+      var lo = Infinity, hi = -Infinity;
+      atoms.forEach(function (a) {
+        var off = a.off || 0, ha = Math.min(HA_CAP, a.ha * P.fade);
+        lo = Math.min(lo, off - ha); hi = Math.max(hi, off + Math.max(0.05, a.lu * P.length) + a.hb);
+      });
+      var rate = (0.6 + 0.9 * hash(s, 5, seed * 7 + 17)) / life, per = 0;
+      if (lp > 0) { per = Math.max(1, Math.round(rate * lp)); rate = per / lp; }
+      var ph = hash(s, 0, seed * 7 + 3) + rate * f, g = Math.floor(ph), fr = ph - g;
+      var gi = per ? ((g % per) + per) % per : g;
+      var dth = (hash(s, gi, seed * 7 + 2) * 2 - 1) * Math.PI * Math.min(1, spread);
+      var u0 = -U - hi + (2 * U + hi - lo) * (1 - fr), sh = hash(s, g, 77) * TAU + f * 6;
+      atoms.forEach(function (a) { put(a, a.th + dth, u0 + (a.off || 0), vis, sh, false); });
+    }
+    var hz = 0.4 * Math.max(0, P.haze) * Math.min(1, P.length / 0.4);
+    if (hz > 0) for (var i = 0; i < AMB.length; i++) cross([Object.assign({}, AMB[i], { ha: Math.max(0.7, AMB[i].ha), hb: Math.max(0.7, AMB[i].hb) })], 1000 + i, LIFE * 2, hz, 1);
+    var total = Math.round(NL * Math.max(1, dens));
+    for (var s = 0; s < total; s++) {
+      if (s < NL && dens < 1 && hash(s, 31, seed) > dens) continue;
+      cross(LOBES[s % NL].atoms, s, LIFE * 0.8, 1, P.variety + (s < NL ? 0.1 : 0.5));
+    }
   }
 
   function draw(at) {
@@ -302,6 +344,8 @@ export function createPortal(canvas, params, options) {
     gl.uniform1f(U.uRot, ro);
     gl.uniform1f(U.uZoom, P.pulse * 0.35 * Math.sin(TAU * f / pulsePeriod()));
     gl.uniform1f(U.uTwist, P.twist);
+    gl.uniform1f(U.uLine, P.horizontal ? LINE_S : 0);
+    gl.uniform1f(U.uLineK, lineK());
     gl.uniform1f(U.uFrame, at && at.frame != null ? at.frame : frame);
     // Edge blur: 0 = no field-of-view term, 1 = fitted to the reference, above 1 the sides go much softer
     gl.uniform1f(U.uKap, P.softness <= 1 ? REF.kap * P.softness : REF.kap + (P.softness - 1) * 0.01);
@@ -315,7 +359,7 @@ export function createPortal(canvas, params, options) {
     gl.uniform1f(U.uGlowS, REF.glowS * Math.max(0.05, P.glowSize));
     gl.uniform3fv(U.uBg, lin(P.background));
     var gw = lin(P.glow);
-    var gk = REF.glowK * Math.max(0, P.glowAmount);
+    var gk = REF.glowK * Math.max(0, P.glowAmount) * (P.horizontal ? 0.2 : 1);
     if (P.light) gl.uniform3f(U.uGlow, gw[0], gw[1], gw[2]); else gl.uniform3f(U.uGlow, gw[0] * gk, gw[1] * gk, gw[2] * gk);
     gl.uniform1f(U.uGlowA, gk);
     gl.uniform1f(U.uContrast, P.contrast);

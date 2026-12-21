@@ -11,3 +11,5 @@ Run: `python3 -m http.server 5242 --bind 127.0.0.1` then open http://127.0.0.1:5
 Exports: Copy PNG (clipboard, export size), Download PNG, Export MP4 (H.264, optional seamless loop), Copy code (HTML snippet with current settings, canvas fills its parent).
 
 Keys: Space play/pause, R shuffle layout, F fullscreen, Cmd+C copy PNG. Drag on the canvas to move the vanishing point, double-click to re-center. Double-click a slider label to reset it.
+
+Horizontal mode (`horizontal: 1`) uses the same streaks on a flat sheet: they cross the frame left to right, each at its own speed. Negative Speed reverses it, Twist slants it.
