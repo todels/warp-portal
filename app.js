@@ -1,4 +1,4 @@
-import { createPortal } from './portal.js?v=14';
+import { createPortal } from './portal.js?v=15';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -26,6 +26,11 @@ const PRESETS = [
   { name: 'Lilac', p: { light: 1, colors: ['#7a5cff', '#5a3dff', '#a86bff', '#d9c8ff', '#b98cff'], background: '#ffffff', glow: '#ffffff' } },
   { name: 'Lavender', p: { light: 1, colors: ['#9a6bff', '#6f4dff', '#c27dff', '#e6d6ff', '#d4a6ff'], background: '#f7f2ff', glow: '#ffffff' } },
   { name: 'Orchid', p: { light: 1, colors: ['#8f3dff', '#5a1fd1', '#d64dff', '#f2c8ff', '#f08cf0'], background: '#fdf8ff', glow: '#ffffff' } },
+  // light, matched to mesh gradient references
+  { name: 'Sky', p: { light: 1, colors: ['#00bbff', '#9db2ff', '#5cceff', '#d4f1ff', '#9be3ec'], background: '#ffffff', glow: '#ffffff' } },
+  { name: 'Candy', p: { light: 1, colors: ['#8f66ff', '#d18cff', '#f774be', '#ffa3da', '#ffb0c8'], background: '#ffffff', glow: '#ffffff' } },
+  { name: 'Citrus', p: { light: 1, colors: ['#ffab6a', '#ffdcc0', '#f6cd68', '#fff68c', '#fdfd8c'], background: '#ffffff', glow: '#ffffff' } },
+  { name: 'Mint', p: { light: 1, colors: ['#72d4ff', '#6dffc6', '#57ffbb', '#b9ffe6', '#9bffab'], background: '#ffffff', glow: '#ffffff' } },
   { name: 'Mono', p: { colors: ['#bfc6ff', '#7f88ff', '#ffffff', '#e6e9ff', '#9aa3c8'], background: '#03040a', glow: '#1a1d3a', saturation: 1 } },
 ];
 const COLOR_KEYS = ['colors', 'background', 'glow', 'hue', 'saturation', 'light'];
