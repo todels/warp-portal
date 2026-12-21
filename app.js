@@ -1,4 +1,4 @@
-import { createPortal } from './portal.js?v=13';
+import { createPortal } from './portal.js?v=14';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -307,7 +307,7 @@ function markPreset(p) {
   slider(s, 'variety', 'Variety', 0, 1, 0.01);
   slider(s, 'width', 'Width', 0.3, 2.5, 0.01);
   // log scale so the short end (down to dots) gets as much of the track as the long end
-  const LMIN = 0.01, LMAX = 2.5, toT = (v) => Math.log(Math.max(LMIN, v) / LMIN) / Math.log(LMAX / LMIN), fromT = (t) => LMIN * Math.pow(LMAX / LMIN, t);
+  const LMIN = 0.01, LMAX = 15, toT = (v) => Math.log(Math.max(LMIN, v) / LMIN) / Math.log(LMAX / LMIN), fromT = (t) => LMIN * Math.pow(LMAX / LMIN, t);
   slider(s, 'length', 'Length', 0, 1, 0.001, { get: (p) => toT(p.length), set: (t) => portal.set({ length: +fromT(t).toFixed(3) }), def: toT(1), show: (t) => fromT(t).toFixed(fromT(t) < 0.1 ? 3 : 2) });
   slider(s, 'softness', 'Edge blur', 0, 6, 0.01);
   slider(s, 'fade', 'Head fade', 0.2, 3, 0.01);

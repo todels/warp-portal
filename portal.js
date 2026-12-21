@@ -311,12 +311,14 @@ export function createPortal(canvas, params, options) {
   function fillLine(f, seed, dens, lp, put) {
     var U = (canvas.width / Math.min(canvas.width, canvas.height)) * (0.5 + Math.abs(P.centerX)) / LINE_S + 0.05;
     function cross(atoms, s, life, vis, spread) {
-      var lo = Infinity, hi = -Infinity;
+      var lo = Infinity, hi = -Infinity, hi1 = -Infinity;
       atoms.forEach(function (a) {
         var off = a.off || 0, ha = Math.min(HA_CAP, a.ha * P.fade);
         lo = Math.min(lo, off - ha); hi = Math.max(hi, off + Math.max(0.05, a.lu * P.length) + a.hb);
+        hi1 = Math.max(hi1, off + Math.max(0.05, a.lu * Math.min(1, P.length)) + a.hb);
       });
-      var rate = (0.6 + 0.9 * hash(s, 5, seed * 7 + 17)) / life, per = 0;
+      // stretched streaks have further to go, so give them longer: on screen they keep the same speed
+      var rate = (0.6 + 0.9 * hash(s, 5, seed * 7 + 17)) / life * (2 * U + hi1 - lo) / (2 * U + hi - lo), per = 0;
       if (lp > 0) { per = Math.max(1, Math.round(rate * lp)); rate = per / lp; }
       var ph = hash(s, 0, seed * 7 + 3) + rate * f, g = Math.floor(ph), fr = ph - g;
       var gi = per ? ((g % per) + per) % per : g;
